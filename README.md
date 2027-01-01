@@ -2,9 +2,9 @@
 
 <img src="mobile/composeApp/src/commonMain/composeResources/drawable/logo.jpeg" alt="EpopeyaApp Logo" width="110" />
 
-# EpopeyaApp
+# 🎾 EpopeyaApp
 
-### Gestión integral de equipo de pádel en liga personalizado · **Zero-Login** & **Offline-First**
+### Gestión integral de equipos de pádel en liga · **Zero-Login** & **Offline-First**
 
 [![Java](https://img.shields.io/badge/Backend-Java%2017%20%2B%20Spring%20Boot%204-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](backend/pom.xml)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Mobile-Kotlin%20Multiplatform-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](mobile/composeApp/build.gradle.kts)
@@ -25,29 +25,32 @@ Organizar un equipo amateur o federado de pádel durante una liga suele converti
 | **Debates eternos para cuadrar fecha como visitante** | Módulo de **Votos de Fecha**: el capitán carga las opciones del rival y el equipo vota las que mejor le encajan hasta fijar la ganadora. |
 | **Dudas de última hora sobre quién está convocado** | Flujo de **Convocatoria en 2 pasos**: el capitán asigna las 3 parejas y cada jugador confirma su asistencia para aparecer en el acta oficial de la jornada. |
 | **Pérdida de cobertura en clubes o pistas indoor** | Diseño **Offline-First**: cualquier acción (votar, confirmar, apuntar resultados) funciona sin red, guarda en local y avisa con un mensaje emergente hasta sincronizarse automáticamente. |
-| **Fricción de registros, contraseñas y datos sensibles** | Sistema **Zero-Login**: el capitán crea al jugador (solo nombre, apellidos, fecha de nacimiento y posición) y le pasa un código único (ej. `EPOP-7K4M`). Sin contraseñas, emails ni datos sensibles y personales. |
+| **Fricción de registros, contraseñas y datos sensibles** | Sistema **Zero-Login**: el capitán crea al jugador (solo nombre, apellidos, fecha de nacimiento y posición) y le pasa un código único (ej. `EPOP-7K4M`). Sin contraseñas ni emails. |
 | **Jornadas aplazadas por lluvia difíciles de seguir** | **Calendario por temporada** con 3 bloques claros: incidencias activas (lluvia/aplazamientos), jornadas futuras y jornadas finalizadas con su marcador global. |
 
 ---
 
 ## ⚙️ ¿Cómo funciona la aplicación?
 
-### 1. Acceso Zero-Login (Onboarding en segundos)
+### 1. Acceso Zero-Login (Entrega personalizada al cliente)
+
+La aplicación se entrega preconfigurada para el equipo del cliente (`app.cliente.nombre-equipo`, sin pantallas de creación de equipos):
 
 ```mermaid
 flowchart LR
-    A[Inicio en App] --> B{¿Tienes código?}
-    B -- "Crear nuevo equipo" --> C[Capitán introduce equipo y sus datos]
-    C --> D[Backend genera Equipo + Código Capitán]
-    D --> E[Alta de plantilla desde Jugadores]
-    E --> F[Comparte código único a cada jugador]
-    B -- "Tengo un código" --> G[Jugador introduce su código ej. EPOP-7K4M]
-    F --> G
+    A[Entrega de la App al Equipo] --> B{¿Primer usuario\nen abrirla?}
+    B -- "Sí (Equipo sin inicializar)" --> C[Introduce sus datos de jugador]
+    C --> D[Recibe automáticamente rol CAPITAN + Código]
+    D --> E[Crea al resto de jugadores y comparte sus códigos]
+    B -- "No (Ya hay Capitán)" --> G[Jugador introduce su código ej. EPOP-7K4M]
+    E --> G
     G --> H[Descarga snapshot y guarda sesión permanente]
     H --> I[Acceso directo al Menú Principal]
+    I -. "En Mi Perfil (Capitán)" .-> J[Ceder Capitanía a otro jugador]
+    J -. "Ex-capitán pasa a JUGADOR\ny elegido hereda rol CAPITAN" .-> I
 ```
 
-- **Capitán (`CAPITAN`)**: gestiona la plantilla, crea jornadas y calendarios, registra incidencias, asigna convocatorias, cierra votaciones e introduce resultados y rivales.
+- **Capitán (`CAPITAN`)**: asignado automáticamente al primero que estrena la aplicación. Gestiona la plantilla, crea jornadas y calendarios, registra incidencias, asigna convocatorias, cierra votaciones, introduce resultados y puede **ceder la capitanía** en cualquier momento desde **Mi Perfil** a otro jugador creado (pasando entonces a rol `JUGADOR` mientras el elegido hereda todos los permisos de `CAPITAN`).
 - **Jugador (`JUGADOR`)**: consulta el calendario y actas, responde disponibilidad, vota fechas como visitante, confirma/anula su convocatoria y consulta estadísticas y su perfil.
 
 ---
@@ -79,7 +82,7 @@ flowchart TD
 | **Votos Fecha** | [`EleccionesFechaScreen.kt`](mobile/composeApp/src/commonMain/kotlin/com/epopeya/padel/ui/screens/EleccionesFechaScreen.kt) | Votación múltiple de fechas propuestas por el club rival cuando se juega fuera de casa, barra de progreso de votos y fijado automático de fecha ganadora. |
 | **Jugadores** | [`JugadoresScreen.kt`](mobile/composeApp/src/commonMain/kotlin/com/epopeya/padel/ui/screens/JugadoresScreen.kt) | Plantilla con **edad calculada automáticamente** desde la fecha de nacimiento, posición (`Drive`, `Revés`, `Ambos`) y copia rápida del código de acceso para el capitán. |
 | **Estadísticas** | [`EstadisticasYPerfilScreens.kt`](mobile/composeApp/src/commonMain/kotlin/com/epopeya/padel/ui/screens/EstadisticasYPerfilScreens.kt) | Ranking interno calculado de forma determinista: veces disponible, veces convocado, partidos ganados/perdidos, porcentaje de victorias, sets y juegos ganados. |
-| **Clasificación & Perfil** | [`EstadisticasYPerfilScreens.kt`](mobile/composeApp/src/commonMain/kotlin/com/epopeya/padel/ui/screens/EstadisticasYPerfilScreens.kt) | Enlace directo a la clasificación oficial de la liga, edición de datos personales, copia del código propio, configuración de URL del servidor y estado de cola offline. |
+| **Clasificación & Perfil** | [`EstadisticasYPerfilScreens.kt`](mobile/composeApp/src/commonMain/kotlin/com/epopeya/padel/ui/screens/EstadisticasYPerfilScreens.kt) | Enlace directo a la clasificación oficial de la liga, edición de datos personales, **cesión de capitanía a otro jugador**, copia del código propio, configuración de URL del servidor y estado de cola offline. |
 
 ---
 

@@ -31,10 +31,12 @@ data class AppUiState(
     val isOnline: Boolean = true,
     val isSyncing: Boolean = false,
     val isAuthenticating: Boolean = false,
+    val isCheckingOnboarding: Boolean = false,
+    val onboardingStatus: EstadoOnboardingResponse? = null,
     val authError: String? = null,
     val offlineAlert: OfflineAlertNotice? = null,
     val bannerInfo: String? = null,
-    val newlyCreatedTeamCode: String? = null
+    val newlyAssignedCaptainCode: String? = null
 ) {
     val isAuthenticated: Boolean get() = codigoAcceso != null && snapshot != null
     val esCapitan: Boolean get() = snapshot?.jugadorActual?.rol == Rol.CAPITAN
@@ -88,6 +90,8 @@ class OfflineSyncRepository(
 
         if (bundle?.session != null) {
             scope.launch { sincronizarAhora(silencioso = true) }
+        } else {
+            comprobarEstadoOnboarding()
         }
     }
 
@@ -123,6 +127,9 @@ class OfflineSyncRepository(
     fun actualizarServerUrl(nuevaUrl: String) {
         _state.update { it.copy(serverBaseUrl = nuevaUrl.trim().ifBlank { defaultBackendBaseUrl() }) }
         persistirActual()
+        if (!_state.value.isAuthenticated) {
+            comprobarEstadoOnboarding()
+        }
     }
 
     fun descartarAlertaOffline() {
@@ -133,21 +140,41 @@ class OfflineSyncRepository(
         _state.update { it.copy(bannerInfo = null) }
     }
 
-    fun descartarModalCodigoEquipoNuevo() {
-        _state.update { it.copy(newlyCreatedTeamCode = null) }
+    fun descartarModalCodigoCapitanInicial() {
+        _state.update { it.copy(newlyAssignedCaptainCode = null) }
     }
 
     fun limpiarErrorAuth() {
         _state.update { it.copy(authError = null) }
     }
 
-    // ==================== ONBOARDING ZERO-LOGIN ====================
+    // ==================== ONBOARDING EQUIPO ÚNICO DEL CLIENTE ====================
 
-    fun crearEquipo(
-        nombreEquipo: String,
-        urlLigaOficial: String?,
-        nombreCapitan: String,
-        apellidosCapitan: String,
+    fun comprobarEstadoOnboarding() {
+        scope.launch {
+            _state.update { it.copy(isCheckingOnboarding = true, authError = null) }
+            val url = _state.value.serverBaseUrl
+            try {
+                val estado = apiClient.consultarEstadoOnboarding(url)
+                _state.update {
+                    it.copy(
+                        isCheckingOnboarding = false,
+                        onboardingStatus = estado
+                    )
+                }
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(
+                        isCheckingOnboarding = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun activarCapitanInicial(
+        nombre: String,
+        apellidos: String,
         fechaNacimientoIso: String,
         posicion: Posicion
     ) {
@@ -155,15 +182,13 @@ class OfflineSyncRepository(
             _state.update { it.copy(isAuthenticating = true, authError = null) }
             val url = _state.value.serverBaseUrl
             try {
-                val snap = apiClient.crearEquipo(
+                val snap = apiClient.activarCapitanInicial(
                     baseUrl = url,
-                    request = CrearEquipoRequest(
-                        nombreEquipo = nombreEquipo.trim(),
-                        urlLigaOficial = urlLigaOficial?.trim()?.ifBlank { null },
-                        nombreCapitan = nombreCapitan.trim(),
-                        apellidosCapitan = apellidosCapitan.trim(),
-                        fechaNacimientoCapitan = fechaNacimientoIso.trim(),
-                        posicionCapitan = posicion
+                    request = ActivarCapitanInicialRequest(
+                        nombre = nombre.trim(),
+                        apellidos = apellidos.trim(),
+                        fechaNacimiento = fechaNacimientoIso.trim(),
+                        posicion = posicion
                     )
                 )
                 val codigo = snap.jugadorActual.codigoAcceso ?: ""
@@ -173,17 +198,20 @@ class OfflineSyncRepository(
                         codigoAcceso = codigo,
                         snapshot = LocalTeamEngine.recalcularEstadisticas(snap),
                         pendingMutations = emptyList(),
-                        newlyCreatedTeamCode = codigo
+                        newlyAssignedCaptainCode = codigo
                     )
                 }
                 persistirActual()
             } catch (e: ApiException) {
                 _state.update { it.copy(isAuthenticating = false, authError = e.message) }
+                if (e.statusCode == 403) {
+                    comprobarEstadoOnboarding()
+                }
             } catch (_: Exception) {
                 _state.update {
                     it.copy(
                         isAuthenticating = false,
-                        authError = "No se pudo conectar con el servidor ($url). Verifica tu red o la URL del servidor para dar de alta el equipo inicial."
+                        authError = "No se pudo conectar con el servidor ($url). Verifica tu red o la URL del servidor para completar la activación inicial."
                     )
                 }
             }
@@ -232,6 +260,7 @@ class OfflineSyncRepository(
                 isOnline = networkMonitor.isOnline.value
             )
         }
+        comprobarEstadoOnboarding()
     }
 
     // ==================== MOTOR DE MUTACIÓN + SYNC ====================
@@ -405,6 +434,18 @@ class OfflineSyncRepository(
                 targetId = jugadorId
             ),
             descripcionAccion = "La baja de $nombreJugador"
+        )
+    }
+
+    fun cederCapitania(nuevoCapitanId: String, nombreNuevoCapitan: String) {
+        registrarYEncolarMutacion(
+            mutation = SyncMutationDto(
+                mutationId = generarUuidV4(),
+                tipo = TipoMutacion.CEDER_CAPITANIA,
+                clientTimestamp = Clock.System.now().toString(),
+                targetId = nuevoCapitanId
+            ),
+            descripcionAccion = "La cesión de la capitanía a $nombreNuevoCapitan"
         )
     }
 

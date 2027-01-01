@@ -176,12 +176,16 @@ fun PerfilScreen(
     onSyncClick: () -> Unit,
     onActualizarMiPerfil: (nombre: String, apellidos: String, fechaNacimiento: String, posicion: Posicion) -> Unit,
     onActualizarEquipo: (nombreEquipo: String, urlLigaOficial: String?) -> Unit,
+    onCederCapitania: (nuevoCapitanId: String, nombreNuevoCapitan: String) -> Unit,
     onActualizarServerUrl: (String) -> Unit,
     onDesvincularDispositivo: () -> Unit,
     onMostrarMensaje: (String) -> Unit
 ) {
     val yo = snapshot.jugadorActual
     val esCapitan = yo.rol == Rol.CAPITAN
+    val candidatosCapitania = remember(snapshot.jugadores, yo.id) {
+        snapshot.jugadores.filter { it.id != yo.id && !it.eliminado }
+    }
 
     var nombre by remember(yo.nombre) { mutableStateOf(yo.nombre) }
     var apellidos by remember(yo.apellidos) { mutableStateOf(yo.apellidos) }
@@ -192,6 +196,7 @@ fun PerfilScreen(
     var urlLiga by remember(snapshot.equipo.urlLigaOficial) { mutableStateOf(snapshot.equipo.urlLigaOficial ?: "") }
     var serverDraft by remember(serverBaseUrl) { mutableStateOf(serverBaseUrl) }
     var confirmarCerrar by remember { mutableStateOf(false) }
+    var mostrarModalCederCapitania by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -362,6 +367,40 @@ fun PerfilScreen(
                         Text("Guardar equipo")
                     }
                 }
+
+                // Tarjeta para Ceder la Capitanía a otro jugador del equipo
+                GoldParchmentCard(modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
+                    Text(
+                        text = "Ceder capitanía",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = EpopeyaBronzeText
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Si vas a dejar el equipo o quieres que otro compañero asuma la gestión, selecciona a un jugador de la plantilla. Al cederla pasarás a tener rol de Jugador y el nuevo capitán heredará todas las funciones de este rol.",
+                        fontSize = 12.sp,
+                        color = EpopeyaMutedText,
+                        lineHeight = 17.sp
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            if (candidatosCapitania.isEmpty()) {
+                                onMostrarMensaje("Primero debes crear al menos a otro jugador en Jugadores para poder ceder la capitanía.")
+                            } else {
+                                mostrarModalCederCapitania = true
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EpopeyaAmberWarning,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Ceder capitanía a otro jugador", fontWeight = FontWeight.Bold)
+                    }
+                }
             }
 
             // Estado Offline-First y conexión servidor
@@ -445,6 +484,74 @@ fun PerfilScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmarCerrar = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (mostrarModalCederCapitania && candidatosCapitania.isNotEmpty()) {
+        var seleccionadoId by remember(candidatosCapitania) {
+            mutableStateOf(candidatosCapitania.first().id)
+        }
+        val jugadorElegido = candidatosCapitania.firstOrNull { it.id == seleccionadoId }
+            ?: candidatosCapitania.first()
+
+        AlertDialog(
+            onDismissRequest = { mostrarModalCederCapitania = false },
+            containerColor = EpopeyaParchment,
+            title = {
+                Text(
+                    text = "Seleccionar nuevo Capitán",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = EpopeyaBronzeText
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Elige al jugador que heredará la capitanía del equipo. Tú pasarás automáticamente a tener rol de Jugador:",
+                        fontSize = 13.sp,
+                        color = EpopeyaMutedText
+                    )
+                    candidatosCapitania.forEach { candidato ->
+                        val activo = candidato.id == seleccionadoId
+                        Button(
+                            onClick = { seleccionadoId = candidato.id },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (activo) EpopeyaGoldDark else EpopeyaParchmentMuted,
+                                contentColor = if (activo) Color.White else EpopeyaBronzeText
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "${if (activo) "👑 " else ""}${candidato.nombreCompleto} · ${candidato.posicion.etiqueta} (${candidato.edadCalculada} años)",
+                                fontWeight = if (activo) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarModalCederCapitania = false
+                        onCederCapitania(jugadorElegido.id, jugadorElegido.nombreCompleto)
+                        onMostrarMensaje("Has cedido la capitanía a ${jugadorElegido.nombreCompleto}")
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EpopeyaAmberWarning)
+                ) {
+                    Text("Confirmar cesión a ${jugadorElegido.nombre}", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarModalCederCapitania = false }) {
+                    Text("Cancelar")
+                }
             }
         )
     }

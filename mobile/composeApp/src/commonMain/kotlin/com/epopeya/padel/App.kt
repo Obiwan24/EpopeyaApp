@@ -51,9 +51,9 @@ fun App(
                 OnboardingScreen(
                     uiState = uiState,
                     onAccederConCodigo = repository::accederConCodigo,
-                    onCrearEquipo = repository::crearEquipo,
-                    onActualizarServerUrl = repository::actualizarServerUrl,
-                    onLimpiarError = repository::limpiarErrorAuth
+                    onActivarCapitanInicial = repository::activarCapitanInicial,
+                    onReintentarEstado = repository::comprobarEstadoOnboarding,
+                    onActualizarServerUrl = repository::actualizarServerUrl
                 )
             } else {
                 val snapshot = uiState.snapshot!!
@@ -201,6 +201,7 @@ fun App(
                             repository.actualizarJugador(snapshot.jugadorActual.id, nom, ape, fecha, pos)
                         },
                         onActualizarEquipo = repository::actualizarEquipo,
+                        onCederCapitania = repository::cederCapitania,
                         onActualizarServerUrl = repository::actualizarServerUrl,
                         onDesvincularDispositivo = {
                             currentSection = null
@@ -242,14 +243,14 @@ fun App(
                 )
             }
 
-            // Modal de bienvenida con el código maestro del Capitán recién generado
-            uiState.newlyCreatedTeamCode?.let { codigo ->
+            // Modal de bienvenida con el código personal del Capitán asignado automáticamente al estrenar la app
+            uiState.newlyAssignedCaptainCode?.let { codigo ->
                 AlertDialog(
-                    onDismissRequest = repository::descartarModalCodigoEquipoNuevo,
+                    onDismissRequest = repository::descartarModalCodigoCapitanInicial,
                     containerColor = EpopeyaParchment,
                     title = {
                         Text(
-                            text = "¡Equipo creado con éxito!",
+                            text = "👑 ¡Capitanía asignada!",
                             fontWeight = FontWeight.ExtraBold,
                             color = EpopeyaBronzeText
                         )
@@ -257,7 +258,7 @@ fun App(
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = "Ya has entrado automáticamente como Capitán. Este es tu código maestro por si quieres entrar desde otro móvil o tablet:",
+                                text = "Al ser el primero en abrir la aplicación se te ha asignado automáticamente el rol de Capitán. Guarda tu código personal por si quieres entrar desde otro móvil o tablet:",
                                 fontSize = 13.sp
                             )
                             Surface(
@@ -274,7 +275,7 @@ fun App(
                                 )
                             }
                             Text(
-                                text = "Ahora puedes ir a Jugadores para dar de alta a tu plantilla y compartir a cada uno su código único.",
+                                text = "Ahora puedes ir a Jugadores para dar de alta a tu plantilla y facilitar a cada uno su código. Si en el futuro dejas la capitanía, podrás cederla a otro jugador desde Mi Perfil.",
                                 fontSize = 12.sp,
                                 color = EpopeyaMutedText
                             )
@@ -284,7 +285,7 @@ fun App(
                         Button(
                             onClick = {
                                 copyTextToClipboard(codigo)
-                                repository.descartarModalCodigoEquipoNuevo()
+                                repository.descartarModalCodigoCapitanInicial()
                                 transientMessage = "Código de capitán $codigo copiado"
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = EpopeyaGoldDark)

@@ -67,6 +67,26 @@ object LocalTeamEngine {
                 )
             }
 
+            TipoMutacion.CEDER_CAPITANIA -> {
+                val nuevoCapitanId = mutation.targetId ?: return current
+                if (current.jugadorActual.rol != Rol.CAPITAN || nuevoCapitanId == actorId) return current
+                if (current.jugadores.none { it.id == nuevoCapitanId && !it.eliminado }) return current
+
+                val nuevosJugadores = current.jugadores.map { j ->
+                    when (j.id) {
+                        actorId -> j.copy(rol = Rol.JUGADOR, updatedAt = nowIso)
+                        nuevoCapitanId -> j.copy(rol = Rol.CAPITAN, codigoAcceso = null, updatedAt = nowIso)
+                        else -> j.copy(codigoAcceso = null)
+                    }
+                }
+                val nuevoActual = nuevosJugadores.firstOrNull { it.id == actorId }
+                    ?: current.jugadorActual.copy(rol = Rol.JUGADOR, updatedAt = nowIso)
+                current.copy(
+                    jugadorActual = nuevoActual,
+                    jugadores = nuevosJugadores
+                )
+            }
+
             TipoMutacion.ACTUALIZAR_EQUIPO -> {
                 val p = mutation.equipo ?: return current
                 current.copy(

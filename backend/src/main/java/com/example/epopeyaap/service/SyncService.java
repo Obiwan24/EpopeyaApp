@@ -85,6 +85,7 @@ public class SyncService {
             case CREAR_JUGADOR -> crearJugador(actor, equipo, mut.jugador());
             case ACTUALIZAR_JUGADOR -> actualizarJugador(actor, equipo, mut.jugador());
             case ELIMINAR_JUGADOR -> eliminarJugador(actor, equipo, mut.targetId());
+            case CEDER_CAPITANIA -> cederCapitania(actor, equipo, mut.targetId());
             case ACTUALIZAR_EQUIPO -> actualizarEquipo(actor, equipo, mut.equipo());
             case CREAR_JORNADA -> crearJornada(actor, equipo, mut.jornada());
             case ACTUALIZAR_CALENDARIO_JORNADA -> actualizarCalendarioJornada(actor, equipo, mut.calendarioJornada());
@@ -185,6 +186,32 @@ public class SyncService {
         jugador.setEliminado(true);
         jugador.setUpdatedAt(Instant.now());
         jugadorRepository.save(jugador);
+    }
+
+    private void cederCapitania(Jugador actor, Equipo equipo, UUID nuevoCapitanId) {
+        exigirCapitan(actor);
+        if (nuevoCapitanId == null) {
+            throw new RuntimeException("Debes seleccionar al jugador que recibirá la capitanía.");
+        }
+        if (actor.getId().equals(nuevoCapitanId)) {
+            throw new RuntimeException("Ya eres el capitán actual del equipo.");
+        }
+        Jugador nuevoCapitan = jugadorRepository.findById(nuevoCapitanId)
+                .orElseThrow(() -> new ResourceNotFoundException("El jugador seleccionado no existe."));
+        exigirMismoEquipo(equipo, nuevoCapitan.getEquipo().getId());
+        if (nuevoCapitan.isEliminado()) {
+            throw new RuntimeException("No se puede ceder la capitanía a un jugador dado de baja.");
+        }
+
+        Instant ahora = Instant.now();
+        actor.setRol(Rol.JUGADOR);
+        actor.setUpdatedAt(ahora);
+
+        nuevoCapitan.setRol(Rol.CAPITAN);
+        nuevoCapitan.setUpdatedAt(ahora);
+
+        jugadorRepository.save(actor);
+        jugadorRepository.save(nuevoCapitan);
     }
 
     private void actualizarEquipo(Jugador actor, Equipo equipo, EquipoPayload p) {

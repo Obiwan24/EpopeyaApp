@@ -147,5 +147,20 @@ class LocalTeamEngineTest {
         assertTrue(jor2ConLluvia.tieneIncidenciaPendiente)
         assertEquals(EstadoJornada.APLAZADA, jor2ConLluvia.estado)
         assertEquals("Suspendido por lluvia", jor2ConLluvia.motivoIncidencia)
+
+        // 6. Ceder la capitanía a Laura: Carlos pasa a JUGADOR y Laura pasa a CAPITAN
+        snap = LocalTeamEngine.applyMutation(
+            snap,
+            SyncMutationDto(
+                mutationId = "m-9",
+                tipo = TipoMutacion.CEDER_CAPITANIA,
+                targetId = "jug-2"
+            )
+        )
+        assertEquals(Rol.JUGADOR, snap.jugadorActual.rol)
+        assertEquals(Rol.JUGADOR, snap.jugadores.first { it.id == "cap-1" }.rol)
+        val lauraNuevaCapitana = snap.jugadores.first { it.id == "jug-2" }
+        assertEquals(Rol.CAPITAN, lauraNuevaCapitana.rol)
+        assertNull(lauraNuevaCapitana.codigoAcceso)
     }
 }

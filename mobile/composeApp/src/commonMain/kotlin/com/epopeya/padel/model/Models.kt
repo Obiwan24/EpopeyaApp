@@ -43,6 +43,7 @@ enum class TipoMutacion {
     CREAR_JUGADOR,
     ACTUALIZAR_JUGADOR,
     ELIMINAR_JUGADOR,
+    CEDER_CAPITANIA,
     ACTUALIZAR_EQUIPO,
     CREAR_JORNADA,
     ACTUALIZAR_CALENDARIO_JORNADA,
@@ -63,15 +64,18 @@ enum class TipoMutacion {
 const val TEMPORADA_DEFECTO = "2026/2027"
 
 @Serializable
-data class CrearEquipoRequest(
-    val equipoId: String? = null,
+data class EstadoOnboardingResponse(
+    val equipoId: String,
     val nombreEquipo: String,
-    val urlLigaOficial: String? = null,
-    val capitanId: String? = null,
-    val nombreCapitan: String,
-    val apellidosCapitan: String,
-    val fechaNacimientoCapitan: String,
-    val posicionCapitan: Posicion
+    val capitanAsignado: Boolean
+)
+
+@Serializable
+data class ActivarCapitanInicialRequest(
+    val nombre: String,
+    val apellidos: String,
+    val fechaNacimiento: String,
+    val posicion: Posicion
 )
 
 @Serializable

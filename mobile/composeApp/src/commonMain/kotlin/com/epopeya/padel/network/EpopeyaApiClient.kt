@@ -36,8 +36,16 @@ class EpopeyaApiClient {
     private fun normalizeBaseUrl(baseUrl: String): String =
         baseUrl.trim().trimEnd('/')
 
-    suspend fun crearEquipo(baseUrl: String, request: CrearEquipoRequest): TeamSnapshotResponse {
-        val response = client.post("${normalizeBaseUrl(baseUrl)}/api/v1/onboarding/crear-equipo") {
+    suspend fun consultarEstadoOnboarding(baseUrl: String): EstadoOnboardingResponse {
+        val response = client.get("${normalizeBaseUrl(baseUrl)}/api/v1/onboarding/estado")
+        return parseOrThrow(response)
+    }
+
+    suspend fun activarCapitanInicial(
+        baseUrl: String,
+        request: ActivarCapitanInicialRequest
+    ): TeamSnapshotResponse {
+        val response = client.post("${normalizeBaseUrl(baseUrl)}/api/v1/onboarding/activar-capitan") {
             contentType(ContentType.Application.Json)
             setBody(request)
         }

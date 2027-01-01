@@ -32,22 +32,17 @@ import org.jetbrains.compose.resources.painterResource
 fun OnboardingScreen(
     uiState: AppUiState,
     onAccederConCodigo: (String) -> Unit,
-    onCrearEquipo: (
-        nombreEquipo: String,
-        urlLiga: String?,
-        nombreCapitan: String,
-        apellidosCapitan: String,
+    onActivarCapitanInicial: (
+        nombre: String,
+        apellidos: String,
         fechaNacimiento: String,
         posicion: Posicion
     ) -> Unit,
-    onActualizarServerUrl: (String) -> Unit,
-    onLimpiarError: () -> Unit
+    onReintentarEstado: () -> Unit,
+    onActualizarServerUrl: (String) -> Unit
 ) {
-    var modoCrearEquipo by remember { mutableStateOf(false) }
     var codigoInput by remember { mutableStateOf("") }
 
-    var nombreEquipo by remember { mutableStateOf("EPOPEYA") }
-    var urlLiga by remember { mutableStateOf("") }
     var nombreCapitan by remember { mutableStateOf("") }
     var apellidosCapitan by remember { mutableStateOf("") }
     var fechaNacimiento by remember { mutableStateOf("1994-05-15") }
@@ -56,6 +51,9 @@ fun OnboardingScreen(
     var mostrarAjusteServidor by remember { mutableStateOf(false) }
     var serverUrlDraft by remember(uiState.serverBaseUrl) { mutableStateOf(uiState.serverBaseUrl) }
     var errorValidacionLocal by remember { mutableStateOf<String?>(null) }
+
+    val nombreEquipo = uiState.onboardingStatus?.nombreEquipo ?: "EPOPEYA PÁDEL"
+    val esPrimerUsuarioSinCapitan = uiState.onboardingStatus != null && !uiState.onboardingStatus.capitanAsignado
 
     Box(
         modifier = Modifier
@@ -88,7 +86,7 @@ fun OnboardingScreen(
                 ) {
                     Image(
                         painter = painterResource(Res.drawable.logo),
-                        contentDescription = "Epopeya Logo",
+                        contentDescription = "Logo Equipo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(84.dp)
@@ -97,67 +95,18 @@ fun OnboardingScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "EPOPEYA PÁDEL",
+                        text = nombreEquipo.uppercase(),
                         fontSize = 22.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = EpopeyaBronzeText
+                        color = EpopeyaBronzeText,
+                        textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "Acceso directo sin contraseñas · Modo Offline-First",
+                        text = "Aplicación oficial del equipo · Acceso Zero-Login",
                         fontSize = 13.sp,
                         color = EpopeyaMutedText,
                         textAlign = TextAlign.Center
                     )
-                }
-
-                Spacer(Modifier.height(18.dp))
-
-                // Selector entre "Tengo un código" y "Crear equipo"
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val tabColorsActive = ButtonDefaults.buttonColors(
-                        containerColor = EpopeyaGoldDark,
-                        contentColor = Color.White
-                    )
-                    val tabColorsInactive = ButtonDefaults.outlinedButtonColors(
-                        contentColor = EpopeyaBronzeText
-                    )
-
-                    if (!modoCrearEquipo) {
-                        Button(
-                            onClick = {},
-                            modifier = Modifier.weight(1f),
-                            colors = tabColorsActive
-                        ) { Text("Tengo un código") }
-                        OutlinedButton(
-                            onClick = {
-                                modoCrearEquipo = true
-                                errorValidacionLocal = null
-                                onLimpiarError()
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = tabColorsInactive,
-                            border = BorderStroke(1.dp, EpopeyaGold)
-                        ) { Text("Crear equipo") }
-                    } else {
-                        OutlinedButton(
-                            onClick = {
-                                modoCrearEquipo = false
-                                errorValidacionLocal = null
-                                onLimpiarError()
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = tabColorsInactive,
-                            border = BorderStroke(1.dp, EpopeyaGold)
-                        ) { Text("Tengo un código") }
-                        Button(
-                            onClick = {},
-                            modifier = Modifier.weight(1f),
-                            colors = tabColorsActive
-                        ) { Text("Crear equipo") }
-                    }
                 }
 
                 Spacer(Modifier.height(18.dp))
@@ -180,9 +129,127 @@ fun OnboardingScreen(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                if (!modoCrearEquipo) {
+                if (uiState.isCheckingOnboarding && uiState.onboardingStatus == null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(color = EpopeyaGoldDark)
+                        Text(
+                            text = "Comprobando configuración del equipo…",
+                            fontSize = 13.sp,
+                            color = EpopeyaMutedText
+                        )
+                    }
+                } else if (esPrimerUsuarioSinCapitan) {
+                    // Primer usuario que abre la app entregada al cliente -> Rol automático de CAPITÁN
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFFFF8E7),
+                        border = BorderStroke(1.5.dp, EpopeyaGold),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "👑 Asignación automática de Capitán",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                color = EpopeyaGoldDark
+                            )
+                            Text(
+                                text = "Eres el primero en abrir la aplicación del equipo, por lo que se te asignará automáticamente el rol de Capitán. Completa tus datos de jugador para iniciar el equipo y dar de alta al resto de compañeros.",
+                                fontSize = 12.sp,
+                                color = EpopeyaBronzeText,
+                                lineHeight = 17.sp
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    OutlinedTextField(
+                        value = nombreCapitan,
+                        onValueChange = { nombreCapitan = it },
+                        label = { Text("Tu nombre") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = apellidosCapitan,
+                        onValueChange = { apellidosCapitan = it },
+                        label = { Text("Tus apellidos") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    val edadPrevia = calcularEdadDesdeIso(fechaNacimiento)
+                    OutlinedTextField(
+                        value = fechaNacimiento,
+                        onValueChange = { fechaNacimiento = it },
+                        label = {
+                            Text(
+                                if (edadPrevia != null) "Fecha nacimiento (AAAA-MM-DD) · $edadPrevia años"
+                                else "Fecha nacimiento (AAAA-MM-DD)"
+                            )
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text("Tu posición en pista:", fontSize = 13.sp, color = EpopeyaMutedText)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Posicion.entries.forEach { pos ->
+                            FilterChip(
+                                selected = posicion == pos,
+                                onClick = { posicion = pos },
+                                label = { Text(pos.etiqueta) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = {
+                            if (nombreCapitan.isBlank() || apellidosCapitan.isBlank()) {
+                                errorValidacionLocal = "Introduce tu nombre y apellidos."
+                                return@Button
+                            }
+                            if (calcularEdadDesdeIso(fechaNacimiento) == null) {
+                                errorValidacionLocal = "Introduce tu fecha de nacimiento en formato AAAA-MM-DD (ej: 1994-05-15)."
+                                return@Button
+                            }
+                            errorValidacionLocal = null
+                            onActivarCapitanInicial(
+                                nombreCapitan,
+                                apellidosCapitan,
+                                fechaNacimiento,
+                                posicion
+                            )
+                        },
+                        enabled = !uiState.isAuthenticating,
+                        colors = ButtonDefaults.buttonColors(containerColor = EpopeyaGoldDark),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Text(
+                            text = if (uiState.isAuthenticating) "Activando capitanía…" else "Entrar como Capitán del equipo",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    // El equipo ya tiene capitán -> Acceso únicamente mediante código personal
                     Text(
-                        text = "Introduce el código personal que te ha facilitado tu capitán:",
+                        text = "Introduce el código personal que te ha facilitado el capitán del equipo:",
                         fontSize = 14.sp,
                         color = EpopeyaBronzeText
                     )
@@ -205,119 +272,23 @@ fun OnboardingScreen(
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
                         Text(
-                            text = if (uiState.isAuthenticating) "Validando código…" else "Entrar a mi equipo",
+                            text = if (uiState.isAuthenticating) "Validando código…" else "Entrar al equipo",
                             fontWeight = FontWeight.Bold
                         )
                     }
-                } else {
-                    Text(
-                        text = "Da de alta tu equipo y genera automáticamente tu código maestro de Capitán:",
-                        fontSize = 13.sp,
-                        color = EpopeyaMutedText
-                    )
-                    Spacer(Modifier.height(10.dp))
 
-                    OutlinedTextField(
-                        value = nombreEquipo,
-                        onValueChange = { nombreEquipo = it },
-                        label = { Text("Nombre del equipo") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = urlLiga,
-                        onValueChange = { urlLiga = it },
-                        label = { Text("URL clasificación Liga Oficial (opcional)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(color = EpopeyaGold.copy(alpha = 0.5f))
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "Tus datos como Capitán/Jugador",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = EpopeyaBronzeText
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = nombreCapitan,
-                        onValueChange = { nombreCapitan = it },
-                        label = { Text("Nombre") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = apellidosCapitan,
-                        onValueChange = { apellidosCapitan = it },
-                        label = { Text("Apellidos") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-
-                    val edadPrevia = calcularEdadDesdeIso(fechaNacimiento)
-                    OutlinedTextField(
-                        value = fechaNacimiento,
-                        onValueChange = { fechaNacimiento = it },
-                        label = {
+                    if (uiState.onboardingStatus == null) {
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(
+                            onClick = onReintentarEstado,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
                             Text(
-                                if (edadPrevia != null) "Fecha nacimiento (AAAA-MM-DD) · $edadPrevia años"
-                                else "Fecha nacimiento (AAAA-MM-DD)"
-                            )
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text("Posición en pista:", fontSize = 13.sp, color = EpopeyaMutedText)
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Posicion.entries.forEach { pos ->
-                            FilterChip(
-                                selected = posicion == pos,
-                                onClick = { posicion = pos },
-                                label = { Text(pos.etiqueta) },
-                                modifier = Modifier.weight(1f)
+                                text = "Reintentar conexión con el servidor",
+                                fontSize = 12.sp,
+                                color = EpopeyaGoldDark
                             )
                         }
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-                    Button(
-                        onClick = {
-                            if (nombreEquipo.isBlank() || nombreCapitan.isBlank() || apellidosCapitan.isBlank()) {
-                                errorValidacionLocal = "Rellena el nombre del equipo y tu nombre y apellidos."
-                                return@Button
-                            }
-                            if (calcularEdadDesdeIso(fechaNacimiento) == null) {
-                                errorValidacionLocal = "Introduce la fecha de nacimiento en formato AAAA-MM-DD (ej: 1994-05-15)."
-                                return@Button
-                            }
-                            errorValidacionLocal = null
-                            onCrearEquipo(
-                                nombreEquipo,
-                                urlLiga,
-                                nombreCapitan,
-                                apellidosCapitan,
-                                fechaNacimiento,
-                                posicion
-                            )
-                        },
-                        enabled = !uiState.isAuthenticating,
-                        colors = ButtonDefaults.buttonColors(containerColor = EpopeyaGoldDark),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
-                    ) {
-                        Text(
-                            text = if (uiState.isAuthenticating) "Creando equipo…" else "Crear equipo y obtener código",
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
 
