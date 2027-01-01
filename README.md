@@ -2,7 +2,7 @@
 
 <img src="mobile/composeApp/src/commonMain/composeResources/drawable/logo.jpeg" alt="EpopeyaApp Logo" width="110" />
 
-# 🎾 EpopeyaApp
+# EpopeyaApp
 
 ### Gestión integral de equipos de pádel en liga · **Zero-Login** & **Offline-First**
 
