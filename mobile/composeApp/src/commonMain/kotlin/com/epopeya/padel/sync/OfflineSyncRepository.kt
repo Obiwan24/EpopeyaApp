@@ -1,5 +1,6 @@
 package com.epopeya.padel.sync
 
+import com.epopeya.padel.config.BackendConfig
 import com.epopeya.padel.model.*
 import com.epopeya.padel.network.ApiException
 import com.epopeya.padel.network.EpopeyaApiClient
@@ -77,10 +78,18 @@ class OfflineSyncRepository(
             }
         } else null
 
+        val storedUrl = bundle?.session?.serverBaseUrl
+        val effectiveUrl = when {
+            storedUrl.isNullOrBlank() -> defaultBackendBaseUrl()
+            BackendConfig.hasProductionUrl && (storedUrl.contains("localhost") || storedUrl.contains("10.0.2.2")) ->
+                defaultBackendBaseUrl()
+            else -> storedUrl
+        }
+
         _state.update {
             it.copy(
                 isReady = true,
-                serverBaseUrl = bundle?.session?.serverBaseUrl ?: defaultBackendBaseUrl(),
+                serverBaseUrl = effectiveUrl,
                 codigoAcceso = bundle?.session?.codigoAcceso,
                 snapshot = bundle?.snapshot?.let(LocalTeamEngine::recalcularEstadisticas),
                 pendingMutations = bundle?.pendingMutations ?: emptyList(),

@@ -1,0 +1,7 @@
+target/
+.idea/
+skills/
+*.iml
+.DS_Store
+*.env
+.env

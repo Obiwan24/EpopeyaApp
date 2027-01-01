@@ -16,7 +16,9 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -86,5 +88,13 @@ class ZeroLoginHttpIntegrationTest {
                         .header(AccessContext.HEADER_ACCESS_CODE, codigoCapitan))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.equipo.nombre").value("EPOPEYA"));
+
+        // 5. Preflight CORS desde Cloudflare Pages (Safari iOS / Chrome) con X-Access-Code
+        mockMvc.perform(options("/api/v1/sync/push")
+                        .header("Origin", "https://epopeya-padel.pages.dev")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type, x-access-code"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://epopeya-padel.pages.dev"));
     }
 }

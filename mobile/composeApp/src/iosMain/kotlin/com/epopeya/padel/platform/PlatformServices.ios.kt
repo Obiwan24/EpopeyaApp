@@ -1,5 +1,6 @@
 package com.epopeya.padel.platform
 
+import com.epopeya.padel.config.BackendConfig
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,7 +69,8 @@ actual class NetworkMonitor actual constructor() {
     }
 }
 
-actual fun defaultBackendBaseUrl(): String = "http://localhost:8080"
+actual fun defaultBackendBaseUrl(): String =
+    BackendConfig.resolveBaseUrl("http://localhost:8080")
 
 actual fun copyTextToClipboard(text: String) {
     UIPasteboard.generalPasteboard.string = text

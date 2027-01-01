@@ -11,6 +11,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
+import com.epopeya.padel.config.BackendConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -123,7 +124,8 @@ actual class NetworkMonitor actual constructor() {
     }
 }
 
-actual fun defaultBackendBaseUrl(): String = "http://10.0.2.2:8080"
+actual fun defaultBackendBaseUrl(): String =
+    BackendConfig.resolveBaseUrl("http://10.0.2.2:8080")
 
 actual fun copyTextToClipboard(text: String) {
     val ctx = AndroidPlatformContext.appContext
