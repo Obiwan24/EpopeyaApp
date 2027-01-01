@@ -1,0 +1,16 @@
+mobile/
+.git/
+.idea/
+backend/.idea/
+backend/target/
+backend/skills/
+skills/
+**/target/
+**/build/
+**/.gradle/
+**/.kotlin/
+*.md
+.DS_Store
+**/.DS_Store
+*.env
+.env
