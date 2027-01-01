@@ -4,7 +4,7 @@
 
 # EpopeyaApp
 
-### Gestión integral de equipos de pádel en liga · **Zero-Login** & **Offline-First**
+### Gestión integral de equipo de pádel en liga personalizado · **Zero-Login** & **Offline-First**
 
 [![Java](https://img.shields.io/badge/Backend-Java%2017%20%2B%20Spring%20Boot%204-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](backend/pom.xml)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Mobile-Kotlin%20Multiplatform-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](mobile/composeApp/build.gradle.kts)
@@ -25,7 +25,7 @@ Organizar un equipo amateur o federado de pádel durante una liga suele converti
 | **Debates eternos para cuadrar fecha como visitante** | Módulo de **Votos de Fecha**: el capitán carga las opciones del rival y el equipo vota las que mejor le encajan hasta fijar la ganadora. |
 | **Dudas de última hora sobre quién está convocado** | Flujo de **Convocatoria en 2 pasos**: el capitán asigna las 3 parejas y cada jugador confirma su asistencia para aparecer en el acta oficial de la jornada. |
 | **Pérdida de cobertura en clubes o pistas indoor** | Diseño **Offline-First**: cualquier acción (votar, confirmar, apuntar resultados) funciona sin red, guarda en local y avisa con un mensaje emergente hasta sincronizarse automáticamente. |
-| **Fricción de registros, contraseñas y datos sensibles** | Sistema **Zero-Login**: el capitán crea al jugador (solo nombre, apellidos, fecha de nacimiento y posición) y le pasa un código único (ej. `EPOP-7K4M`). Sin contraseñas ni emails. |
+| **Fricción de registros, contraseñas y datos sensibles** | Sistema **Zero-Login**: el capitán crea al jugador (solo nombre, apellidos, fecha de nacimiento y posición) y le pasa un código único (ej. `EPOP-7K4M`). Sin contraseñas, emails ni datos sensibles y personales. |
 | **Jornadas aplazadas por lluvia difíciles de seguir** | **Calendario por temporada** con 3 bloques claros: incidencias activas (lluvia/aplazamientos), jornadas futuras y jornadas finalizadas con su marcador global. |
 
 ---
